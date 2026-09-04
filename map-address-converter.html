@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b4ff7">
+<meta name="description" content="PinToPost turns any map pin into a structured address and helps you send it to shopping and delivery apps.">
+<title>PinToPost — One address. Everywhere.</title>
+<link rel="preconnect" href="https://www.openstreetmap.org">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+
+<style>
+:root{
+  --bg:#f7f8fc;--surface:#fff;--surface2:#f5f6fb;--ink:#111827;--muted:#64748b;
+  --line:#e6e8ef;--accent:#5b4ff7;--accent2:#4a3ff0;--green:#16a56b;--orange:#f59e0b;
+  --shadow:0 16px 45px rgba(17,24,39,.07);--radius:18px
+}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+button,input{font:inherit}button{cursor:pointer}
+.app{min-height:100vh}.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:1200}
+.brand{display:flex;align-items:center;gap:11px;font-weight:850;letter-spacing:-.035em;font-size:17px}.brand small{display:block;font-size:10px;color:var(--muted);font-weight:500;letter-spacing:0;margin-top:1px}
+.mark{width:39px;height:39px;border-radius:12px;background:#111827;color:#fff;display:grid;place-items:center}.mark svg{width:21px}
+.site-nav{display:flex;gap:25px;align-items:center;margin-left:auto;margin-right:22px}.site-nav a{font-size:12px;font-weight:650;color:#334155;text-decoration:none}.site-nav a:hover,.site-nav a.active{color:var(--accent)}.top-actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:10px 14px;font-weight:700;font-size:12px;transition:.18s}.btn:hover{border-color:#cbd0dc;background:#fafbfc}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:var(--accent2)}
+.shell{max-width:1480px;margin:auto;padding:28px 28px 40px}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:25px;margin:4px 0 24px}.eyebrow{font-size:12px;font-weight:850;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}.hero h1{font-size:34px;line-height:1.08;letter-spacing:-.045em;margin:7px 0 8px}.hero p{margin:0;color:var(--muted);font-size:14px}.device-status{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;white-space:nowrap}.device-status .dot{width:8px;height:8px;border-radius:50%;background:#12b76a}
+.main-grid{display:grid;grid-template-columns:210px minmax(0,1fr) 310px;gap:18px;align-items:start}.side,.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.side{padding:14px}.side-section{padding:6px 0 13px;border-bottom:1px solid var(--line);margin-bottom:10px}.side-section:last-child{border:0;margin:0}.side-title{font-size:11px;font-weight:800;margin:5px 8px 10px}.nav{display:grid;gap:3px}.nav button{border:0;background:transparent;border-radius:10px;padding:10px 9px;text-align:left;color:#475569;font-size:12px;font-weight:650}.nav button.active,.nav button:hover{background:#eef0ff;color:var(--accent)}.device-row{display:flex;gap:9px;align-items:flex-start;padding:9px 7px}.device-icon{width:25px;height:25px;display:grid;place-items:center;flex:none;color:var(--accent)}.device-row strong{font-size:11px;display:block}.device-row span{font-size:9px;color:var(--muted);display:block;margin-top:2px}.device-row b{font-size:9px;color:var(--green);font-weight:750}.apps-mini{display:grid;grid-template-columns:1fr 1fr;gap:5px}.app-mini{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:7px 6px;background:#fff;font-size:9px;font-weight:700}.app-logo{width:19px;height:19px;border-radius:5px;display:grid;place-items:center;background:#f2f4f8;font-weight:900}
+.workspace{min-width:0;display:grid;gap:14px}.map-panel{overflow:hidden}.map-head{height:56px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.map-title{font-size:13px;font-weight:800;display:flex;align-items:center;gap:9px}.map-title small{font-size:10px;color:var(--muted);font-weight:500}.map-tools{display:flex;gap:6px}.icon-btn{width:33px;height:33px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#475569;display:grid;place-items:center}.map-wrap{height:490px;position:relative}.leaflet-container{font:12px inherit}.leaflet-control-attribution{font-size:9px!important}.map-hint{position:absolute;bottom:15px;left:15px;z-index:500;background:rgba(255,255,255,.95);border:1px solid var(--line);box-shadow:0 8px 22px rgba(16,24,40,.12);border-radius:11px;padding:8px 11px;font-size:10px;color:#475569}.source-pill{display:inline-flex;align-items:center;gap:5px;color:var(--green);font-size:10px;font-weight:750;background:#ecfdf3;border:1px solid #d1fae5;border-radius:999px;padding:6px 9px}
+.locate{padding:13px}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#f1f3f8;border-radius:11px;padding:3px}.tab{border:0;background:transparent;border-radius:8px;padding:9px 5px;color:#475569;font-size:11px;font-weight:750}.tab.active{background:#fff;color:var(--accent);box-shadow:0 1px 3px rgba(16,24,40,.08)}.input-line{display:flex;gap:7px;margin-top:9px}.field{width:100%;border:1px solid #d5dae4;border-radius:11px;padding:10px 11px;background:#fff;color:var(--ink);outline:none;font-size:12px}.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,79,247,.1)}.help{font-size:9px;color:var(--muted);margin:7px 2px 0;line-height:1.45}.hidden{display:none!important}
+.address-panel{overflow:hidden}.address-head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.address-head h2{font-size:14px;margin:0}.address-head p{font-size:10px;color:var(--muted);margin:4px 0 0}.address-form{padding:17px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.group.full{grid-column:1/-1}.group label{display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:5px}.group input{width:100%}.missing{border-color:#f59e0b!important;background:#fffbeb}.form-note{margin-top:11px;border-radius:11px;background:#eef0ff;color:#4338ca;padding:9px 10px;font-size:10px;line-height:1.4}.address-actions{display:flex;gap:7px;margin-top:13px;flex-wrap:wrap}.empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:11px}.empty strong{display:block;color:var(--ink);font-size:13px;margin-bottom:5px}
+.right{display:grid;gap:14px}.send-panel{padding:15px}.panel-title{display:flex;align-items:flex-start;gap:9px}.rocket{width:28px;height:28px;border-radius:9px;background:#eef0ff;color:var(--accent);display:grid;place-items:center}.panel-title strong{font-size:13px}.panel-title span{display:block;font-size:10px;color:var(--muted);margin-top:3px}.app-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}.app-btn{border:1px solid var(--line);border-radius:11px;padding:10px;background:#fff;display:flex;align-items:center;gap:8px;text-align:left;min-height:49px}.app-btn:hover{border-color:#bfc4ff;background:#fafaff}.app-btn strong{font-size:10px}.app-btn span{display:block;color:var(--muted);font-size:8px;margin-top:2px}.app-btn .app-logo{width:25px;height:25px;flex:none;border-radius:7px;font-size:12px}.info-box{margin-top:11px;background:#f3f5ff;border:1px solid #e2e5ff;border-radius:11px;padding:9px 10px;font-size:9px;line-height:1.5;color:#4f46a5}.mobile-box{padding:15px;text-align:center}.mobile-box h3{font-size:13px;margin:0 0 4px}.mobile-box p{font-size:9px;color:var(--muted);margin:0}.qr{width:135px;height:135px;margin:13px auto 8px;border:8px solid #fff;box-shadow:0 6px 20px rgba(17,24,39,.1);border-radius:9px;background:#fff;display:grid;place-items:center}.qr canvas,.qr img{width:100%;height:100%}.detect{padding:12px;border-radius:12px;background:#ecfdf3;border:1px solid #d1fae5}.detect strong{font-size:11px}.detect p{font-size:9px;color:#4b5563;margin:4px 0 0}.footer-banner{margin-top:16px;background:linear-gradient(105deg,#fff 0%,#f2efff 100%);border:1px solid #e7e4ff;border-radius:17px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:15px}.footer-banner strong{font-size:17px;letter-spacing:-.025em}.footer-banner p{margin:3px 0 0;font-size:10px;color:var(--muted)}.platforms{display:flex;align-items:center;gap:13px;font-size:11px;color:#475569}.toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;padding:11px 14px;border-radius:11px;box-shadow:0 12px 35px rgba(16,24,40,.25);font-size:11px;opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s;z-index:3000}.toast.show{opacity:1;transform:none}.modal-back{position:fixed;inset:0;background:rgba(15,23,42,.38);display:none;place-items:center;z-index:2500}.modal-back.open{display:grid}.modal{width:min(620px,calc(100% - 28px));background:#fff;border-radius:17px;box-shadow:0 25px 80px rgba(15,23,42,.25);overflow:hidden}.modal-head{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head strong{font-size:13px}.modal-body{padding:17px}.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.modal-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;text-align:left}.modal-card:hover{border-color:var(--accent)}.modal-card strong{font-size:11px}.modal-card span{display:block;color:var(--muted);font-size:9px;margin-top:3px}.status-line{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--muted);margin-top:10px}.spinner{width:18px;height:18px;border:2px solid #e5e7eb;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.loading{position:absolute;inset:0;background:rgba(255,255,255,.68);display:grid;place-items:center;z-index:900;backdrop-filter:blur(2px)}
+@media(max-width:1120px){.main-grid{grid-template-columns:185px minmax(0,1fr)}.right{grid-column:1/-1;grid-template-columns:1fr 1fr}.footer-banner{margin-top:12px}}
+@media(max-width:780px){.topbar{height:64px;padding:0 15px}.top-actions .btn:not(.primary){display:none}.shell{padding:17px 14px 28px}.hero{display:block;margin-bottom:16px}.hero h1{font-size:28px}.device-status{margin-top:10px}.main-grid{display:flex;flex-direction:column}.side{display:none}.workspace{width:100%}.map-wrap{height:390px}.right{width:100%;display:grid;grid-template-columns:1fr}.app-grid{grid-template-columns:1fr 1fr}.footer-banner{align-items:flex-start;flex-direction:column}.platforms{width:100%;justify-content:space-between}}
+@media(max-width:500px){.grid{grid-template-columns:1fr}.group.full{grid-column:auto}.map-wrap{height:350px}.map-head{padding:0 12px}.address-head{padding:14px}.address-form{padding:14px}.app-grid{grid-template-columns:1fr 1fr}.hero h1{font-size:25px}.topbar .brand small{display:none}}
+</style>
+
+<style id="pintopost-design-system">
+/* PinToPost adaptation of the supplied dark editorial design system.
+   Green = core product, orange = maps/input, pink = mobile, violet = address, blue = platforms. */
+:root{
+  --color-just-black:#0e100f;
+  --color-surface-cream:#fffce1;
+  --color-surface-50:#7c7c6f;
+  --color-surface-25:#42433d;
+  --color-off-black:#191919;
+  --color-shockingly-green:#0ae448;
+  --color-light-green:#abff84;
+  --color-orangey:#ff8709;
+  --color-pink:#fec5fb;
+  --color-lilac:#9d95ff;
+  --color-blue:#00bae2;
+  --color-core-green:#dfffd1;
+  --color-lipstick-pink:#f100cb;
+  --font-mori:"Inter Tight","Söhne","DM Sans",ui-sans-serif,sans-serif;
+  --page-max-width:1280px;
+  --section-gap:80px;
+  --card-padding:24px;
+  --element-gap:16px;
+  --radius-cards:8px;
+  --radius-buttons:100px;
+  --radius-smalltags:8px;
+}
+html{scroll-behavior:smooth}
+body,.app{background:var(--color-just-black)!important;color:var(--color-surface-cream)!important;font-family:var(--font-mori)!important}
+.topbar{height:76px;background:var(--color-just-black)!important;border-bottom:1px solid var(--color-surface-25)!important;padding:0 max(24px,calc((100vw - var(--page-max-width))/2))!important;box-shadow:none!important}
+.brand{color:var(--color-surface-cream)!important;font-size:19px!important;font-weight:600!important;letter-spacing:-.01em!important}
+.brand small{color:var(--color-surface-50)!important;font-size:14px!important}
+.mark{background:transparent!important;border:1px solid var(--color-surface-cream);border-radius:50%!important;color:var(--color-surface-cream)!important}
+.site-nav{gap:16px!important;margin-left:auto!important}
+.site-nav a{color:var(--color-surface-50)!important;font-size:16px!important;font-weight:400!important}
+.site-nav a:hover,.site-nav a.active{color:var(--color-surface-cream)!important;text-decoration:underline;text-underline-offset:4px}
+.btn{background:transparent!important;border:1px solid var(--color-surface-cream)!important;color:var(--color-surface-cream)!important;border-radius:var(--radius-buttons)!important;padding:15px 24px!important;font-size:16px!important;line-height:1.05!important;font-weight:600!important;box-shadow:none!important}
+.btn:hover{background:transparent!important;opacity:.8;border-color:var(--color-surface-cream)!important}
+.btn.primary{position:relative;background:transparent!important;border:1.5px solid transparent!important;background-image:linear-gradient(var(--color-just-black),var(--color-just-black)),linear-gradient(114.41deg,#0ae448 20.74%,#abff84 65.5%)!important;background-origin:border-box!important;background-clip:padding-box,border-box!important;color:var(--color-surface-cream)!important}
+.shell{max-width:var(--page-max-width)!important;padding:0 24px 0!important}
+.hero{min-height:610px!important;margin:0 -24px!important;padding:80px 24px 86px!important;display:block!important;position:relative!important;overflow:hidden!important}
+.hero .eyebrow{font-size:18px!important;line-height:1.15!important;font-weight:400!important;color:var(--color-surface-cream)!important;margin-bottom:18px}
+.hero h1{font-size:clamp(76px,13vw,224px)!important;line-height:.9!important;letter-spacing:-.02em!important;font-weight:600!important;max-width:none!important;margin:0!important;position:relative;z-index:2}
+.hero-accent{color:var(--color-surface-cream)}
+.hero p{font-size:23px!important;line-height:1.38!important;letter-spacing:-.01em!important;color:var(--color-surface-cream)!important;max-width:650px!important;margin-top:34px!important}
+.device-status{font-size:16px!important;color:var(--color-surface-50)!important;position:absolute;right:24px;bottom:92px;z-index:3}
+.device-status .dot{background:var(--color-shockingly-green)!important}
+.hero:after{content:"";position:absolute;width:380px;height:230px;right:4%;top:220px;border-radius:48% 52% 58% 42%;background:linear-gradient(135deg,rgba(254,197,251,.95),rgba(0,186,226,.85));filter:blur(1px);transform:rotate(-11deg);opacity:.85}
+.main-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+.side{display:none!important}
+.workspace{gap:0!important}
+.panel{background:var(--color-off-black)!important;border:0!important;border-radius:var(--radius-cards)!important;box-shadow:none!important}
+.map-panel{border-top:1px solid var(--color-surface-25)!important;border-bottom:1px solid var(--color-surface-25)!important;border-radius:0!important}
+.map-head{height:76px!important;padding:0!important;border-bottom:1px solid var(--color-surface-25)!important}
+.map-title{font-size:19px!important;font-weight:400!important}.map-title small{font-size:16px!important;color:var(--color-surface-50)!important}
+.icon-btn{border:1px solid var(--color-surface-25)!important;background:transparent!important;color:var(--color-surface-cream)!important;border-radius:50%!important;box-shadow:none!important}
+.map-wrap{height:560px!important;background:#191919!important}
+.map-hint{background:rgba(14,16,15,.92)!important;border:1px solid var(--color-surface-25)!important;color:var(--color-surface-cream)!important;box-shadow:none!important;font-size:14px!important}
+.locate{padding:32px 0!important;background:var(--color-just-black)!important;border-radius:0!important}
+.tabs{display:flex!important;gap:20px!important;background:transparent!important;padding:0!important;border-bottom:1px solid var(--color-surface-25)!important;border-radius:0!important}
+.tab{border:0!important;border-radius:0!important;background:transparent!important;color:var(--color-surface-50)!important;font-size:18px!important;font-weight:400!important;padding:13px 0 15px!important}
+.tab.active{background:transparent!important;color:var(--color-surface-cream)!important;box-shadow:none!important;border-bottom:1px solid var(--color-surface-cream)!important}
+.input-line{gap:12px!important;margin-top:18px!important}
+.field{background:var(--color-off-black)!important;color:var(--color-surface-cream)!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;padding:15px 16px!important;font-size:16px!important;min-height:52px!important}
+.field::placeholder{color:var(--color-surface-50)!important}.field:focus{border-color:var(--color-surface-cream)!important;box-shadow:none!important}
+.help{font-size:14px!important;color:var(--color-surface-50)!important;margin-top:9px!important}
+.address-panel{border-top:1px solid var(--color-surface-25)!important;border-radius:0!important}
+.address-head{padding:30px 0!important;border-bottom:1px solid var(--color-surface-25)!important}
+.address-head h2{font-size:34px!important;font-weight:600!important;letter-spacing:-.011em!important}.address-head p{font-size:16px!important;color:var(--color-surface-50)!important}
+.source-pill{background:transparent!important;border:1px solid var(--color-surface-25)!important;color:var(--color-shockingly-green)!important;border-radius:100px!important;font-size:14px!important}
+.address-form{padding:32px 0!important}
+.grid{gap:16px!important}.group label{font-size:14px!important;color:var(--color-surface-50)!important;font-weight:400!important}.group input{font-size:16px!important}
+.form-note{background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;color:var(--color-surface-50)!important;font-size:14px!important;padding:14px!important}
+.address-actions{gap:10px!important;margin-top:20px!important}
+.right{display:grid!important;grid-template-columns:1.2fr .8fr!important;gap:0!important;border-top:1px solid var(--color-surface-25)!important}
+.send-panel,.mobile-box{padding:32px 24px!important;border-radius:0!important;border-right:1px solid var(--color-surface-25)!important}
+.mobile-box{border-right:0!important}
+.panel-title{align-items:center!important}.rocket{background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:50%!important;color:var(--color-shockingly-green)!important}.panel-title strong{font-size:23px!important;font-weight:600!important}.panel-title span{font-size:16px!important;color:var(--color-surface-50)!important}
+.app-grid{gap:10px!important;margin-top:24px!important}.app-btn{border:1px solid var(--color-surface-25)!important;border-radius:8px!important;background:transparent!important;color:var(--color-surface-cream)!important;min-height:64px!important;padding:12px!important}.app-btn:hover{border-color:var(--color-surface-cream)!important;background:transparent!important}.app-btn strong{font-size:16px!important;font-weight:600!important}.app-btn span{font-size:14px!important;color:var(--color-surface-50)!important}.app-btn .app-logo{background:transparent!important;border:1px solid var(--color-surface-25)!important;color:var(--color-surface-cream)!important;border-radius:8px!important}
+.info-box{margin-top:18px!important;background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;color:var(--color-surface-50)!important;font-size:14px!important;padding:14px!important}
+.mobile-box h3{font-size:23px!important;font-weight:600!important}.mobile-box p{font-size:16px!important;color:var(--color-surface-50)!important}.qr{box-shadow:none!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important}
+.detect{background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;color:var(--color-surface-cream)!important;padding:18px!important}.detect strong{font-size:16px!important}.detect p{font-size:14px!important;color:var(--color-surface-50)!important}
+.footer-banner{margin:0 -24px!important;background:var(--color-off-black)!important;border:0!important;border-top:1px solid var(--color-surface-25)!important;border-radius:0!important;padding:60px 24px!important;box-shadow:none!important}.footer-banner strong{font-size:34px!important}.footer-banner p{font-size:16px!important;color:var(--color-surface-50)!important}.platforms{font-size:16px!important;color:var(--color-surface-50)!important}
+#how-it-works,#supported-apps,#about{margin-left:-24px!important;margin-right:-24px!important;padding:80px 24px!important;border-top:1px solid var(--color-surface-25)!important}
+#how-it-works .panel,#supported-apps .panel,#about .panel{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+#how-it-works h2,#supported-apps h2,#about h2{font-weight:600!important;color:var(--color-surface-cream)!important}
+#how-it-works>div>div:last-child{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:24px!important}
+#how-it-works>div>div:last-child>div{background:var(--color-off-black)!important;border-radius:8px!important;border:0!important;padding:24px!important}
+#how-it-works>div>div:last-child b{font-size:19px!important;color:var(--color-surface-cream)!important}
+#how-it-works>div>div:last-child p{font-size:16px!important;color:var(--color-surface-50)!important;line-height:1.38!important}
+#supportedPills span{background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;color:var(--color-surface-cream)!important;font-size:16px!important;padding:10px 14px!important}
+#about>div{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+#about .btn{flex:none}
+.eyebrow.category-blue{color:var(--color-blue)!important}
+.empty{padding:80px 20px!important;color:var(--color-surface-50)!important;font-size:16px!important}.empty strong{font-size:23px!important;color:var(--color-surface-cream)!important}
+.toast{background:var(--color-surface-cream)!important;color:var(--color-just-black)!important;box-shadow:none!important;font-size:14px!important}
+.modal-back{background:rgba(14,16,15,.88)!important}.modal{background:var(--color-off-black)!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;box-shadow:none!important}.modal-head{border-bottom:1px solid var(--color-surface-25)!important}.modal-head strong{font-size:19px!important}.modal-card{background:transparent!important;border:1px solid var(--color-surface-25)!important;border-radius:8px!important;color:var(--color-surface-cream)!important}.modal-card:hover{border-color:var(--color-surface-cream)!important}.modal-card strong{font-size:16px!important}.modal-card span{font-size:14px!important;color:var(--color-surface-50)!important}
+@media(max-width:900px){
+ .site-nav{display:none!important}.hero{min-height:560px!important;padding-top:60px!important}.hero h1{font-size:clamp(66px,15vw,120px)!important}.hero:after{width:270px;height:170px;right:-35px;top:285px}.device-status{position:static;margin-top:28px}
+ .right{grid-template-columns:1fr!important}.send-panel,.mobile-box{border-right:0!important;border-bottom:1px solid var(--color-surface-25)!important}
+ #how-it-works>div>div:last-child{grid-template-columns:1fr!important}
+}
+@media(max-width:600px){
+ .topbar{padding:0 16px!important}.shell{padding:0 16px!important}.hero{margin:0 -16px!important;padding:48px 16px 60px!important}.hero h1{font-size:66px!important}.hero p{font-size:19px!important}.map-wrap{height:380px!important}.grid{grid-template-columns:1fr!important}.group.full{grid-column:auto!important}.footer-banner{margin:0 -16px!important;padding:48px 16px!important;display:block!important}.footer-banner strong{font-size:32px!important}.platforms{margin-top:20px!important;flex-wrap:wrap}.address-head{padding:24px 0!important}.address-form{padding:24px 0!important}#how-it-works,#supported-apps,#about{margin-left:-16px!important;margin-right:-16px!important;padding:64px 16px!important}
+}
+</style>
+
+
+<style id="interactive-map-fix">
+.real-map{width:100%;height:100%;background:#dfe3e8;position:relative;z-index:1}
+.real-map .leaflet-control-zoom a{font-weight:800}
+.map-empty{position:absolute;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:var(--surface);text-align:center;padding:24px}
+.map-empty strong{font-size:15px}.map-empty span{font-size:11px;color:var(--muted);max-width:360px;line-height:1.5}.map-fallback-icon{font-size:28px;color:var(--accent)}
+.map-wrap:has(.map-empty:not(.hidden)) .map-hint,.map-wrap:has(.map-empty:not(.hidden)) #mapPinBtn{display:none}
+@media(max-width:600px){.real-map{height:100%}.map-hint{left:10px;right:10px;bottom:10px;max-width:calc(100% - 20px)}}
+</style>
+<style id="pintopost-tutorial">
+.tour-back{position:fixed;inset:0;background:rgba(14,16,15,.72);z-index:5000;display:none}
+.tour-back.open{display:block}.tour-card{position:fixed;z-index:5001;width:min(390px,calc(100vw - 28px));background:#191919;border:1px solid #42433d;border-radius:8px;padding:20px;color:#fffce1;box-shadow:none}
+.tour-card h3{font-size:23px;margin:0 0 7px;font-weight:600;letter-spacing:-.02em}.tour-card p{font-size:16px;line-height:1.38;color:#7c7c6f;margin:0 0 16px}.tour-progress{font-size:14px;color:#0ae448;margin-bottom:9px}.tour-actions{display:flex;justify-content:space-between;gap:8px}.tour-card .tour-btn{border:1px solid #fffce1;background:transparent;color:#fffce1;border-radius:100px;padding:11px 16px;font-size:14px;font-weight:600}.tour-card .tour-btn.primary{border-color:transparent;background:linear-gradient(#191919,#191919) padding-box,linear-gradient(114deg,#0ae448,#abff84) border-box}
+.tour-target{position:relative;z-index:5002!important;outline:2px solid #0ae448!important;outline-offset:6px!important;border-radius:8px!important}
+.tour-launch{color:#fffce1!important}
+@media(max-width:600px){.tour-card{bottom:16px;left:14px;right:14px;width:auto}.tour-target{outline-offset:4px!important}}
+</style></head>
+<body>
+<div class="app">
+<header class="topbar">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.1 7-12A7 7 0 0 0 5 9c0 5.9 7 12 7 12Z"/><circle cx="12" cy="9" r="2.3"/></svg></div>
+    <div>PinToPost<small>From any place. To any platform.</small></div>
+  </div>
+  <nav class="site-nav">
+      <a class="active" href="index.html">Home</a>
+      <a href="index.html#how-it-works">How it works</a>
+      <a href="index.html#supported-apps">Supported apps</a>
+      <a href="downloads.html">Downloads</a>
+      <a href="index.html#about">About</a>
+    </nav>
+    <div class="top-actions"><button class="btn" id="clearBtn">Clear</button><button class="btn primary" id="exportTop">Export / Send</button></div>
+</header>
+
+<main class="shell">
+  <section class="hero">
+    <div><div class="eyebrow">{ PINTOPOST }</div><h1>Turn any pin<br><span class="hero-accent">into an address.</span></h1><p>Paste a map link, search a place, enter coordinates, or drop a pin. Resolve it once. Use it everywhere.</p></div>
+    <div class="device-status"><span class="dot"></span><span id="deviceLabel">Detecting your device…</span> <button class="btn tour-launch" id="startTour" type="button">Show me how →</button></div>
+  </section>
+
+  <div class="main-grid">
+    <aside class="side">
+      <div class="side-section">
+        <div class="nav">
+          <button class="active">⌖ &nbsp; Get Address</button>
+          <button id="recentNav">◷ &nbsp; Recent Places</button>
+          <button id="savedNav">♡ &nbsp; Saved Addresses</button>
+        </div>
+      </div>
+      <div class="side-section">
+        <div class="side-title">Works on all devices</div>
+        <div class="device-row"><div class="device-icon">▣</div><div><strong>Desktop</strong><span>Browser + extension</span><b id="desktopState"></b></div></div>
+        <div class="device-row"><div class="device-icon">●</div><div><strong>Android</strong><span>App + Autofill</span><b id="androidState"></b></div></div>
+        <div class="device-row"><div class="device-icon">●</div><div><strong>iPhone</strong><span>Share extension</span><b id="iosState"></b></div></div>
+      </div>
+      <div class="side-section">
+        <div class="side-title">Popular apps</div>
+        <div class="apps-mini" id="miniApps"></div>
+      </div>
+      <div class="side-section" style="padding:10px 7px 3px"><span style="font-size:9px;color:var(--muted)">PinToPost v2 · client-side</span></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="panel map-panel">
+        <div class="map-head">
+          <div class="map-title">Interactive map <small id="mapState">Enter a link, coordinates, or search a place</small></div>
+          <div class="map-tools"><button class="icon-btn" id="locateBtn" title="Use my location">⌾</button><button class="icon-btn" id="resetBtn" title="Reset map">↻</button></div>
+        </div>
+        <div class="map-wrap">
+  <div id="map" class="real-map" aria-label="Interactive map"></div>
+  <div class="map-empty" id="mapFallback">
+    <div class="map-fallback-icon">⌖</div>
+    <strong id="mapFallbackTitle">Loading interactive map…</strong>
+    <span id="mapFallbackText">If the map cannot load, you can still paste a map link, search a place, or enter coordinates below.</span>
+    <button class="btn hidden" id="openMapFallback" type="button">Open map ↗</button>
+  </div>
+  <div class="map-hint"><b>Click the map</b> to drop a pin. Drag the pin to fine-tune it.</div>
+  <div style="position:absolute;right:15px;bottom:15px;z-index:500;display:flex;gap:8px">
+    <button class="btn" id="mapPinBtn" type="button">Use selected pin</button>
+    <button class="btn" id="openMapBtn" type="button">Open map ↗</button>
+  </div>
+  <div class="loading hidden" id="loading"><div class="spinner"></div></div>
+</div>
+      </div>
+
+      <div class="panel locate">
+        <div class="tabs">
+          <button class="tab active" data-tab="link">Map Link</button><button class="tab" data-tab="coords">Coordinates</button><button class="tab" data-tab="search">Search Place</button>
+        </div>
+        <div id="tab-link">
+          <div class="input-line"><input id="linkInput" class="field" placeholder="Paste Google Maps, Apple Maps or OSM link"><button class="btn primary" id="parseLink">Parse</button></div>
+          <div class="help">Supports Google @lat,lng, q=, !3d/!4d, Apple ll=, OSM #map= and mlat/mlon.</div>
+        </div>
+        <div id="tab-coords" class="hidden">
+          <div class="input-line"><input id="latInput" class="field" placeholder="Latitude"><input id="lngInput" class="field" placeholder="Longitude"><button class="btn primary" id="useCoords">Pin</button></div>
+        </div>
+        <div id="tab-search" class="hidden">
+          <div class="input-line"><input id="searchInput" class="field" placeholder="Search a place, landmark or address"><button class="btn primary" id="searchBtn">Search</button></div>
+        </div>
+      </div>
+
+      <div class="panel address-panel" id="addressPanel">
+        <div class="address-head">
+          <div><h2>Structured Address</h2><p id="resultMessage">Drop a pin or use one of the locate tools above.</p></div>
+          <span class="source-pill hidden" id="sourcePill">✓ Address found</span>
+        </div>
+        <div id="emptyState" class="empty"><strong>Your address will appear here</strong>Pin a location to resolve all address fields.</div>
+        <div id="addressForm" class="address-form hidden">
+          <div class="grid">
+            <div class="group full"><label>Address Line 1 · nearest place / building</label><input id="address1" class="field" required></div>
+            <div class="group full"><label>Address Line 2 · area / locality</label><input id="address2" class="field" required></div>
+            <div class="group"><label>City</label><input id="city" class="field" required></div>
+            <div class="group"><label>State / Province</label><input id="state" class="field" required></div>
+            <div class="group"><label>ZIP / Pincode</label><input id="postcode" class="field" required inputmode="numeric"></div>
+            <div class="group"><label>Country</label><input id="country" class="field" required></div>
+            <div class="group"><label>Recipient / Name <span style="font-weight:500;color:#94a3b8">(optional)</span></label><input id="name" class="field" placeholder="For ecommerce orders"></div>
+            <div class="group"><label>Phone <span style="font-weight:500;color:#94a3b8">(optional)</span></label><input id="phone" class="field" placeholder="For ecommerce orders" inputmode="tel"></div>
+          </div>
+          <div class="form-note">PinToPost merges multiple geocoders field-by-field. If a public map database does not contain a value, that field is highlighted so you can correct it before sending.</div>
+          <div class="address-actions"><button class="btn" id="copyAll">Copy full address</button><button class="btn" id="saveAddress">Save address</button><button class="btn primary" id="sendBtn">Send to an app →</button></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="right">
+      <div class="panel send-panel">
+        <div class="panel-title"><div class="rocket">↗</div><div><strong>Send to your platform</strong><span id="sendSubtitle">Choose an app. PinToPost will use the best handoff for your device.</span></div></div>
+        <div class="app-grid" id="appGrid"></div>
+        <div class="info-box" id="handoffInfo">Desktop: with the PinToPost browser extension installed, an app button can fill the current checkout form. Without it, PinToPost copies the structured fields and opens the destination.</div>
+      </div>
+
+      <div class="panel mobile-box">
+        <h3>Use PinToPost on your phone</h3><p>Open this page on mobile or share a map link directly to PinToPost.</p>
+        <div class="qr" id="qr"></div>
+        <strong style="font-size:10px">pintopost.app</strong>
+      </div>
+
+      <div class="detect">
+        <strong>⚡ Automatic OS detection</strong>
+        <p id="detectText">Detecting your device and selecting the best handoff.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="footer-banner">
+    <div><strong>One address. Everywhere.</strong><p>Resolve once, edit once, then send the same structured address to shopping and delivery apps.</p></div>
+    <div class="platforms"><span>Windows</span><span>macOS</span><span>Android</span><span>iPhone</span><button class="btn primary" id="platformBtn">Use on this device →</button></div>
+  </div>
+</main>
+
+  <section id="how-it-works" style="margin-top:28px;scroll-margin-top:90px">
+    <div class="panel" style="padding:24px">
+      <div class="eyebrow">How it works</div>
+      <h2 style="margin:7px 0 8px;font-size:23px;letter-spacing:-.035em">Resolve once. Use everywhere.</h2>
+      <p style="margin:0;color:var(--muted);font-size:12px">PinToPost separates the address engine from the handoff layer, so the same verified address can move to whichever device or app you are using.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px">
+        <div style="padding:15px;background:var(--surface2);border-radius:13px"><b style="font-size:12px">01 · Find</b><p style="font-size:10px;color:var(--muted);line-height:1.5">Paste a Google, Apple or OSM link, search a place, enter coordinates, or click the map.</p></div>
+        <div style="padding:15px;background:var(--surface2);border-radius:13px"><b style="font-size:12px">02 · Verify</b><p style="font-size:10px;color:var(--muted);line-height:1.5">PinToPost combines structured geocoder results and highlights anything that needs your review.</p></div>
+        <div style="padding:15px;background:var(--surface2);border-radius:13px"><b style="font-size:12px">03 · Send</b><p style="font-size:10px;color:var(--muted);line-height:1.5">Copy normally today, or use the browser extension / Android app when those integrations are installed.</p></div>
+      </div>
+    </div>
+  </section>
+  <section id="supported-apps" style="margin-top:14px;scroll-margin-top:90px">
+    <div class="panel" style="padding:24px">
+      <div class="eyebrow">Supported apps</div>
+      <h2 style="margin:7px 0 14px;font-size:20px;letter-spacing:-.03em">Built for the places you actually shop.</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px" id="supportedPills"></div>
+    </div>
+  </section>
+  <section id="about" style="margin-top:14px;scroll-margin-top:90px">
+    <div class="panel" style="padding:24px;display:flex;justify-content:space-between;gap:20px;align-items:center">
+      <div><div class="eyebrow">{ ABOUT PINTOPOST }</div><h2 style="margin:7px 0 5px;font-size:44px;letter-spacing:-.04em">One address. Everywhere.</h2><p style="margin:0;color:var(--muted);font-size:11px;max-width:720px;line-height:1.6">A client-side address utility designed to turn a map pin into a clean, editable postal address, then hand it to the platform you are using.</p></div>
+      <a class="btn primary" href="downloads.html">Get the apps & extensions →</a>
+    </div>
+  </section>
+</div>
+
+
+<div class="tour-back" id="tourBack" aria-hidden="true"></div>
+<div class="tour-card hidden" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+  <div class="tour-progress" id="tourProgress">Step 1 of 5</div>
+  <h3 id="tourTitle">Start with a location</h3>
+  <p id="tourText">PinToPost can turn a map link, coordinates, or a place search into a structured address.</p>
+  <div class="tour-actions"><button class="tour-btn" id="tourBackBtn" type="button">Back</button><button class="tour-btn primary" id="tourNextBtn" type="button">Next →</button></div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal-back" id="modalBack">
+  <div class="modal">
+    <div class="modal-head"><strong>Send this address</strong><button class="icon-btn" id="closeModal">×</button></div>
+    <div class="modal-body"><div class="modal-grid" id="modalGrid"></div><div class="status-line" id="modalStatus"></div></div>
+  </div>
+</div>
+
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+let history=[];
+try{const stored=JSON.parse(localStorage.getItem('pintopost-history')||'[]');history=Array.isArray(stored)?stored:[]}catch{history=[]}
+const state={map:null,marker:null,lat:null,lng:null,source:'',mapReady:false,history,raw:{}};
+const apps=[
+ {id:'amazon',name:'Amazon',icon:'a',url:'https://www.amazon.in/'},
+ {id:'flipkart',name:'Flipkart',icon:'f',url:'https://www.flipkart.com/'},
+ {id:'blinkit',name:'Blinkit',icon:'b',url:'https://blinkit.com/'},
+ {id:'zepto',name:'Zepto',icon:'Z',url:'https://www.zeptonow.com/'},
+ {id:'swiggy',name:'Swiggy',icon:'S',url:'https://www.swiggy.com/instamart'},
+ {id:'myntra',name:'Myntra',icon:'M',url:'https://www.myntra.com/'},
+ {id:'meesho',name:'Meesho',icon:'m',url:'https://www.meesho.com/'},
+ {id:'other',name:'Other app',icon:'＋',url:''}
+];
+const device=(()=>{const ua=navigator.userAgent||'';const platform=navigator.platform||'';const ios=/iPad|iPhone|iPod/.test(ua)||(/Mac/.test(platform)&&navigator.maxTouchPoints>1);const android=/Android/i.test(ua);return {ios,android,mobile:ios||android,desktop:!ios&&!android,name:ios?'iPhone':android?'Android':'Desktop'}})();
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(window.__toast);window.__toast=setTimeout(()=>t.classList.remove('show'),2300)}
+function validLatLng(lat,lng){return Number.isFinite(lat)&&Number.isFinite(lng)&&lat>=-90&&lat<=90&&lng>=-180&&lng<=180}
+function parseCoords(raw){
+ let s=(raw||'').trim();if(!s)return null;
+ const patterns=[
+  /@(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/,
+  /[?&](?:q|ll)=(-?\d+(?:\.\d+)?)[,%2C\s]+(-?\d+(?:\.\d+)?)/i,
+  /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/i,
+  /#map=\d+(?:\.\d+)?\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/i,
+  /[?&]mlat=(-?\d+(?:\.\d+)?).*?[?&]mlon=(-?\d+(?:\.\d+)?)/i,
+  /place\/(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/i
+ ];
+ for(const re of patterns){const m=s.match(re);if(m){const lat=+m[1],lng=+m[2];if(validLatLng(lat,lng))return{lat,lng}}}
+ const generic=s.match(/(^|[\s,])(-?\d{1,3}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)($|[\s,])/);
+ if(generic){const lat=+generic[2],lng=+generic[3];if(validLatLng(lat,lng))return{lat,lng}}
+ return null;
+}
+async function fetchJson(url,opts={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);try{const r=await fetch(url,{...opts,signal:controller.signal,headers:{Accept:'application/json',...(opts.headers||{})}});if(!r.ok)throw Error('HTTP '+r.status);return r.json()}finally{clearTimeout(timer)}}
+function best(...v){return v.find(x=>x&&String(x).trim())||''}
+function formatStreet(number,street){return [number,street].filter(Boolean).join(' ').trim()}
+function nomMap(x){const a=x?.address||{};const nd=x?.namedetails||{};const extra=x?.extratags||{};const buildingName=best(x?.name,nd.name,a.house_name);const road=formatStreet(a.house_number,a.road);return {address1:buildingName&&road?`${buildingName}, ${road}`:best(road,buildingName),address2:best(a.neighbourhood,a.suburb,a.quarter,a.village,a.hamlet,a.locality),city:best(a.city,a.town,a.township,a.municipality,a.county),state:best(a.state,a.state_district,a.province),postcode:best(a.postcode,a['addr:postcode'],extra.postal_code),country:best(a.country),name:best(x?.name,nd.name)}}
+function distanceMeters(lat1,lng1,lat2,lng2){const r=Math.PI/180,a=Math.sin((lat2-lat1)*r/2)**2+Math.cos(lat1*r)*Math.cos(lat2*r)*Math.sin((lng2-lng1)*r/2)**2;return 6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a))}
+function nearestBuildingMap(x,lat,lng){const candidates=(x?.elements||[]).map(e=>{const p=e.center||e;return {...e,lat:p.lat,lng:p.lon,distance:distanceMeters(lat,lng,p.lat,p.lon)}}).filter(e=>Number.isFinite(e.lat)&&Number.isFinite(e.lng)&&e.tags&&(e.tags.name||e.tags['addr:housenumber']||e.tags['addr:street'])).sort((a,b)=>a.distance-b.distance);const e=candidates[0],t=e?.tags||{};if(!e)return {};const street=formatStreet(t['addr:housenumber'],t['addr:street']);const buildingName=best(t.name,t['addr:housename']);return {address1:buildingName&&street?`${buildingName}, ${street}`:best(street,buildingName),address2:best(t['addr:suburb'],t['addr:neighbourhood']),city:best(t['addr:city']),state:best(t['addr:state']),postcode:best(t['addr:postcode']),country:best(t['addr:country']),name:buildingName,nearestBuilding:true}}
+function arcMap(x){const a=x?.address||x?.candidates?.[0]?.attributes||{};return {address1:best(a.Address,a.Street),address2:best(a.Subregion,a.Neighborhood,a.District),city:best(a.City,a.Municipality),state:best(a.Region,a.State),postcode:best(a.Postal,a.PostalCode),country:best(a.CountryCode,a.Country),name:a.PlaceName||''}}
+function bigMap(x){return {address1:best(x?.localityInfo?.administrative?.[0]?.name,x?.locality),address2:best(x?.localityInfo?.administrative?.[1]?.name,x?.principalSubdivision),city:best(x?.city,x?.locality),state:best(x?.principalSubdivision),postcode:best(x?.postcode,x?.postalCode),country:best(x?.countryName),name:''}}
+function photonMap(x){const p=x?.properties||{};return {address1:best(p.street&&p.housenumber?[p.housenumber,p.street].join(' '):'',p.street,p.name),address2:best(p.district,p.suburb,p.locality),city:best(p.city,p.town),state:best(p.state),postcode:best(p.postcode),country:best(p.country),name:p.name||''}}
+function merge(...objs){const keys=['address1','address2','city','state','postcode','country','name'];const out={};for(const k of keys)out[k]=best(...objs.map(o=>o?.[k]));return out}
+function missing(a){return ['address1','address2','city','state','postcode','country'].filter(k=>!a[k])}
+function getForm(){return {address1:$('#address1').value.trim(),address2:$('#address2').value.trim(),city:$('#city').value.trim(),state:$('#state').value.trim(),postcode:$('#postcode').value.trim(),country:$('#country').value.trim(),name:$('#name').value.trim(),phone:$('#phone').value.trim()}}
+function setForm(a){for(const k of ['address1','address2','city','state','postcode','country','name','phone'])if($('#'+k))$('#'+k).value=a[k]||'';const miss=missing(a);for(const k of ['address1','address2','city','state','postcode','country'])$('#'+k).classList.toggle('missing',miss.includes(k))}
+function showAddress(a,source){setForm(a);$('#emptyState').classList.add('hidden');$('#addressForm').classList.remove('hidden');$('#sourcePill').classList.remove('hidden');$('#resultMessage').textContent=missing(a).length?'Address found · some fields need manual verification':'All address fields resolved';$('#sourcePill').textContent=missing(a).length?'! Verify missing fields':'✓ Address found';$('#sourcePill').style.color=missing(a).length?'#b54708':'#087f5b';$('#sourcePill').style.background=missing(a).length?'#fffaeb':'#ecfdf3';state.source=source;saveRecent()}
+async function reverse(lat,lng){
+ $('#loading').classList.remove('hidden');$('#mapState').textContent='Resolving address…';
+ try{
+  const urls=[
+   `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&namedetails=1&extratags=1`,
+   `https://geocode-api.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?location=${encodeURIComponent(lng)},${encodeURIComponent(lat)}&distance=100&f=json`,
+   `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`,
+    `https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`,
+    `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(`[out:json][timeout:8];nwr(around:45,${lat},${lng})[building];out center tags;`)}`
+  ];
+  const r=await Promise.allSettled(urls.map(fetchJson));state.raw=r;
+   const parts=[
+    r[4].status==='fulfilled'?nearestBuildingMap(r[4].value,lat,lng):{},
+    r[0].status==='fulfilled'?nomMap(r[0].value):{},
+    r[1].status==='fulfilled'?arcMap(r[1].value):{},
+    r[2].status==='fulfilled'?bigMap(r[2].value):{},
+    r[3].status==='fulfilled'?photonMap(r[3].value?.features?.[0]):{}
+   ];
+  const a=merge(...parts);if(Object.values(a).every(v=>!v))throw Error('No address data returned');showAddress(a,'Merged geocoders');$('#mapState').textContent=missing(a).length?'Address found · verify highlighted fields':'Address resolved';toast(missing(a).length?'Address found — verify highlighted fields':'All fields filled');return a;
+ }catch(e){console.error(e);toast('Could not resolve this location');$('#mapState').textContent='Geocoding failed'}
+ finally{$('#loading').classList.add('hidden')}
+}
+async function forwardSearch(q){if(!q.trim()){toast('Enter a place or address to search');return}$('#loading').classList.remove('hidden');try{let d=[];try{d=await fetchJson(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=5&addressdetails=1&namedetails=1`)}catch{}if(!d.length){const p=await fetchJson(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5`);d=(p.features||[]).map(f=>({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}))}if(!d.length)throw Error();setPin(+d[0].lat,+d[0].lon,'Place search',true)}catch(e){console.error(e);toast('No matching place found. Try a map link or coordinates.')}finally{$('#loading').classList.add('hidden')}}
+function saveRecent(){if(state.lat==null||state.lng==null)return;const a=getForm();if(!a.address1&&!a.city)return;state.history=[{lat:state.lat,lng:state.lng,address:a,time:new Date().toISOString()},...state.history.filter(x=>Math.abs(x.lat-state.lat)>1e-8||Math.abs(x.lng-state.lng)>1e-8)].slice(0,8);localStorage.setItem('pintopost-history',JSON.stringify(state.history))}
+function restoreHistory(){const item=state.history[0];if(!item){toast('No saved addresses yet');return}state.lat=item.lat;state.lng=item.lng;$('#latInput').value=item.lat;$('#lngInput').value=item.lng;setPin(item.lat,item.lng,'Saved address',false);showAddress(item.address,'Saved address');toast('Loaded your most recent address')}
+function fullAddress(){const a=getForm();return [a.address1,a.address2,a.city,a.state,a.postcode,a.country].filter(Boolean).join(', ')}
+function downloadText(){const a=complete();if(!a)return;const lines=[a.name,a.phone,'',a.address1,a.address2,a.city,a.state,a.postcode,a.country].filter(Boolean);const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='pintopost-address.txt';link.click();URL.revokeObjectURL(url);toast('Address downloaded')}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast('Address copied')}catch{const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Address copied')}}
+function complete(){const a=getForm();const m=missing(a);if(m.length){const labels={address1:'Address Line 1',address2:'Address Line 2',city:'City',state:'State / Province',postcode:'Pincode',country:'Country'};toast('Complete: '+m.map(k=>labels[k]).join(', '));return null}return a}
+function destinationAction(app){
+ const a=complete();if(!a)return;
+ const text=fullAddress();
+ if(device.mobile && navigator.share){navigator.share({title:'PinToPost address',text}).then(()=>toast('Address shared')).catch(()=>{});return}
+ copyText(text);
+ if(app.url)window.open(app.url,'_blank','noopener,noreferrer');
+}
+function renderApps(){
+ const target=$('#appGrid');target.innerHTML=apps.map(a=>`<button class="app-btn" data-app="${a.id}"><span class="app-logo">${a.icon}</span><span><strong>${a.name}</strong><span>${device.mobile?'Share / open':'Fill / copy'}</span></span></button>`).join('');
+ $('#miniApps').innerHTML=apps.slice(0,6).map(a=>`<div class="app-mini"><span class="app-logo">${a.icon}</span>${a.name}</div>`).join('');
+ $$('#appGrid .app-btn').forEach(b=>b.onclick=()=>destinationAction(apps.find(a=>a.id===b.dataset.app)));
+}
+function updateDeviceUI(){
+ $('#deviceLabel').textContent=`${device.name} · best handoff selected`;
+ $('#desktopState').textContent=device.desktop?'Auto-detected':'Browser';
+ $('#androidState').textContent=device.android?'Auto-detected':'Ready';
+ $('#iosState').textContent=device.ios?'Auto-detected':'Ready';
+ $('#detectText').textContent=`You’re using ${device.name}. PinToPost is showing the best available way to move your address to another app.`;
+ $('#sendSubtitle').textContent=device.desktop?'Extension installed → fill supported checkout forms. Otherwise copy + open.':device.android?'Use Share / Android Autofill when available, or copy the structured address.':'Use Share to send the address into another app, or copy the fields.';
+ $('#handoffInfo').textContent=device.desktop?'Desktop: with the PinToPost browser extension installed, an app button can fill the current checkout form. Without it, PinToPost copies the structured address and opens the destination.':device.android?'Android: a future PinToPost Autofill Service can expose the structured fields directly inside supported checkout forms. For this web version, Share and Copy are the reliable handoff methods.':'iPhone: Share is the native handoff from a web app. A PinToPost Share Extension can receive the address and a Safari extension can fill supported web forms.';
+}
+function initQR(){const text=encodeURIComponent(location.href);const img=new Image();img.alt='Open PinToPost on your phone';img.src=`https://quickchart.io/qr?text=${text}&size=180`;img.onerror=()=>{$('#qr').textContent='Open this URL on your phone';$('#qr').style.fontSize='10px';$('#qr').style.color='#64748b'};$('#qr').appendChild(img)}
+function reset(){
+  state.lat=state.lng=null;state.source='';
+  $('#emptyState').classList.remove('hidden');$('#addressForm').classList.add('hidden');$('#sourcePill').classList.add('hidden');
+  $('#resultMessage').textContent='Drop a pin or use one of the locate tools above.';
+  $('#mapState').textContent='Click the map, paste a link, enter coordinates, or search a place';
+   $('#linkInput').value='';$('#latInput').value='';$('#lngInput').value='';$('#searchInput').value='';$('#name').value='';$('#phone').value='';
+  if(state.mapReady&&state.map){
+    state.map.setView([20.5937,78.9629],5);
+    if(state.marker){state.map.removeLayer(state.marker);state.marker=null;}
+  }
+}
+function showMapFallback(){
+  $('#mapFallbackTitle').textContent='Map could not load';
+  $('#mapFallbackText').textContent='You can still paste a map link, search a place, or enter coordinates below. Open the full map if you need visual picking.';
+  $('#openMapFallback').classList.remove('hidden');
+  $('#mapFallback').classList.remove('hidden');
+  $('#mapState').textContent='Map unavailable · use link, coordinates, or search';
+}
+function mapClick(lat,lng){setPin(lat,lng,'Map click',true)}
+function initMap(){
+  const mapEl=$('#map');
+  const fallback=$('#mapFallback');
+  let externalMapBound=false;
+  function bindExternalMap(){
+    if(externalMapBound)return;
+    externalMapBound=true;
+    $('#openMapBtn').onclick=()=>{
+      const lat=state.lat??20.5937,lng=state.lng??78.9629;
+      window.open(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`,'_blank','noopener,noreferrer');
+    };
+    $('#openMapFallback').onclick=()=>$('#openMapBtn').click();
+  }
+  function boot(L){
+    try{
+      state.map=L.map(mapEl,{zoomControl:true,scrollWheelZoom:true,worldCopyJump:true}).setView([20.5937,78.9629],5);
+      const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        maxZoom:19,attribution:'© OpenStreetMap contributors'
+      }).addTo(state.map);
+      let loadedTiles=0,tileErrors=0;
+      const markTileLoaded=()=>{loadedTiles++;if(loadedTiles===1)fallback.classList.add('hidden');};
+      tiles.on('tileload',markTileLoaded);
+      tiles.on('tileerror',()=>{
+        tileErrors++;
+        if(tileErrors>=4&&!loadedTiles){showMapFallback();return;
+          backupStarted=true;state.map.removeLayer(tiles);
+          const backup=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap contributors © CARTO'}).addTo(state.map);
+          backup.on('tileload',markTileLoaded);
+          backup.on('tileerror',()=>{if(!loadedTiles)showMapFallback();});
+        }
+      });
+      setTimeout(()=>{if(!loadedTiles)showMapFallback();},7000);
+      state.map.on('click',e=>mapClick(e.latlng.lat,e.latlng.lng));
+      state.mapReady=true;
+      fallback.classList.add('hidden');
+      $('#mapPinBtn').onclick=()=>{
+        if(state.lat!=null) reverse(state.lat,state.lng);
+        else toast('Click the map first to select a pin');
+      };
+      setTimeout(()=>state.map.invalidateSize(),100);
+      bindExternalMap();
+    }catch(e){console.error(e);showMapFallback()}
+  }
+  bindExternalMap();
+  window.__leafletBoot=boot;
+  const script=document.createElement('script');
+  script.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';script.crossOrigin='anonymous';
+  script.onload=()=>boot(window.L);
+  script.onerror=()=>{
+    const backup=document.createElement('script');backup.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';backup.onload=()=>boot(window.L);backup.onerror=showMapFallback;document.head.appendChild(backup);
+  };
+  document.head.appendChild(script);
+}
+function setPin(lat,lng,source='Map',doReverse=true){
+  if(!validLatLng(lat,lng))return;
+  state.lat=lat;state.lng=lng;state.source=source;
+  $('#latInput').value=lat;$('#lngInput').value=lng;
+  if(state.mapReady&&state.map&&window.L){
+    const z=Math.max(state.map.getZoom(),16);
+    state.map.setView([lat,lng],z,{animate:true});
+    if(state.marker){state.marker.setLatLng([lat,lng]);}
+    else{
+      state.marker=L.marker([lat,lng],{draggable:true}).addTo(state.map);
+      state.marker.on('dragend',e=>{const p=e.target.getLatLng();state.lat=p.lat;state.lng=p.lng;$('#latInput').value=p.lat;$('#lngInput').value=p.lng;reverse(p.lat,p.lng)});
+    }
+  }
+  if(doReverse)reverse(lat,lng);
+}
+$$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');$$('[id^="tab-"]').forEach(x=>x.classList.add('hidden'));$('#tab-'+t.dataset.tab).classList.remove('hidden')});
+$('#parseLink').onclick=()=>{const c=parseCoords($('#linkInput').value);if(!c){toast('No coordinates found in that link');return}setPin(c.lat,c.lng,'Map link',true)};
+$('#useCoords').onclick=()=>{const lat=+$('#latInput').value,lng=+$('#lngInput').value;if(!validLatLng(lat,lng)){toast('Enter valid latitude and longitude');return}setPin(lat,lng,'Coordinates',true)};
+$('#searchBtn').onclick=()=>forwardSearch($('#searchInput').value);$('#searchInput').onkeydown=e=>{if(e.key==='Enter')forwardSearch(e.target.value)};
+$('#locateBtn').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>setPin(p.coords.latitude,p.coords.longitude,'Browser location',true),()=>toast('Location permission was denied')):toast('Location is unavailable');
+$('#recentNav').onclick=restoreHistory;$('#savedNav').onclick=restoreHistory;
+$('#resetBtn').onclick=$('#clearBtn').onclick=reset;
+if(!$('#exportAddress'))$('#copyAll').insertAdjacentHTML('afterend','<button class="btn" id="exportAddress" type="button">Download .txt</button>');
+$('#copyAll').onclick=()=>{const a=complete();if(a)copyText(fullAddress())};
+$('#exportAddress').onclick=downloadText;
+$('#saveAddress').onclick=()=>{const a=complete();if(a){saveRecent();toast('Address saved locally')}};
+$('#sendBtn').onclick=()=>$('#modalBack').classList.add('open');
+$('#exportTop').onclick=()=>$('#modalBack').classList.add('open');
+$('#closeModal').onclick=()=>$('#modalBack').classList.remove('open');
+$('#modalBack').onclick=e=>{if(e.target.id==='modalBack')$('#modalBack').classList.remove('open')};
+$('#platformBtn').onclick=()=>{$('#modalBack').classList.add('open')};
+function renderModal(){const g=$('#modalGrid');g.innerHTML=apps.map(a=>`<button class="modal-card" data-modal-app="${a.id}"><strong>${a.name}</strong><span>${device.mobile?'Share address':'Copy + open / extension fill'}</span></button>`).join('');$$('[data-modal-app]').forEach(b=>b.onclick=()=>{destinationAction(apps.find(a=>a.id===b.dataset.modalApp));$('#modalBack').classList.remove('open')});$('#modalStatus').textContent=device.mobile?'Mobile handoff: Share when supported, otherwise clipboard.':'Desktop handoff: extension can fill supported forms; otherwise clipboard + destination.'}
+
+const tourSteps=[
+ {target:'#tab-link',title:'1 · Start here',text:'Paste a Google Maps, Apple Maps, or OpenStreetMap link in the box, then click Parse. You can also use the Coordinates or Search Place tabs.'},
+ {target:'.tab[data-tab="search"]',title:'2 · Need a place? Search it',text:'Click Search Place, type a landmark, address, or locality, then press Search. PinToPost will move the map to the result.'},
+ {target:'#map',title:'3 · Click to drop your pin',text:'Now try the map: click the exact spot you need. A pin appears and PinToPost resolves the address. Drag the pin to fine-tune it.'},
+ {target:'#addressPanel',title:'4 · Verify before sending',text:'Review every field here. Anything the public map data cannot determine is highlighted so you can fix it manually.'},
+ {target:'#sendBtn',title:'5 · Send it',text:'When the address is complete, click Send to an app. On mobile, Share opens the native handoff; on desktop, copy/open or the browser extension can help.'}
+];
+let tourIndex=0;
+function positionTour(){
+ const card=$('#tourCard'), step=tourSteps[tourIndex], target=$(step.target);
+ if(!target)return;
+ $$('.tour-target').forEach(x=>x.classList.remove('tour-target'));
+ target.classList.add('tour-target');
+ const r=target.getBoundingClientRect();
+ card.classList.remove('hidden');
+ let top=r.bottom+14,left=Math.max(14,Math.min(window.innerWidth-404,r.left));
+ if(top+230>window.innerHeight)top=Math.max(14,r.top-245);
+ card.style.top=top+'px';card.style.left=left+'px';
+}
+function renderTour(){
+ const step=tourSteps[tourIndex];
+ $('#tourProgress').textContent=`Step ${tourIndex+1} of ${tourSteps.length}`;
+ $('#tourTitle').textContent=step.title;$('#tourText').textContent=step.text;
+ $('#tourBackBtn').disabled=tourIndex===0;
+ $('#tourNextBtn').textContent=tourIndex===tourSteps.length-1?'Finish ✓':'Next →';
+ positionTour();
+ document.querySelector(step.target)?.scrollIntoView({behavior:'smooth',block:'center'});
+ setTimeout(positionTour,350);
+}
+function startTour(){tourIndex=0;$('#tourBack').classList.add('open');$('#tourBack').setAttribute('aria-hidden','false');renderTour()}
+function endTour(){$('#tourBack').classList.remove('open');$('#tourCard').classList.add('hidden');$('#tourBack').setAttribute('aria-hidden','true');$$('.tour-target').forEach(x=>x.classList.remove('tour-target'))}
+$('#startTour').onclick=startTour;
+$('#tourNextBtn').onclick=()=>{if(tourIndex===tourSteps.length-1)endTour();else{tourIndex++;renderTour()}};
+$('#tourBackBtn').onclick=()=>{if(tourIndex>0){tourIndex--;renderTour()}};
+$('#tourBack').onclick=endTour;
+window.addEventListener('resize',()=>{if($('#tourBack').classList.contains('open'))positionTour()});
+
+renderApps();renderModal();updateDeviceUI();initMap();initQR();
+$('#supportedPills').innerHTML=apps.map(a=>`<span style="display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:10px;font-weight:750"><span class="app-logo">${a.icon}</span>${a.name}</span>`).join('');
+</script>
+</body>
+</html>
